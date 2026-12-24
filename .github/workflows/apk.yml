@@ -1,0 +1,73 @@
+name: APK de Camila
+
+# Arma la APK de un sitio del ecosistema (un WebView que abre la página publicada, con avisos locales); lo propio de cada app está en app.properties y la deja en el release «ultimo».
+# La firma SIEMPRE con la llave de Camila, que vive en los secretos del repo (FIRMA_JKS, FIRMA_STORE_PASS, FIRMA_KEY_PASS):
+# así cada APK nueva se instala ENCIMA de la anterior. Sin los secretos, no se publica nada.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'app.properties'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer app.properties
+        run: grep -E '^[a-z]+=' app.properties >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar la firma
+        env:
+          FIRMA_JKS: ${{ secrets.FIRMA_JKS }}
+          S_STORE: ${{ secrets.FIRMA_STORE_PASS }}
+          S_KEY: ${{ secrets.FIRMA_KEY_PASS }}
+        run: |
+          if [ -z "$FIRMA_JKS" ] || [ -z "$S_STORE" ] || [ -z "$S_KEY" ]; then
+            echo "::error::Faltan los secretos de la firma (FIRMA_JKS, FIRMA_STORE_PASS, FIRMA_KEY_PASS). No se publica."
+            exit 1
+          fi
+          echo "$FIRMA_JKS" | base64 -d > "$RUNNER_TEMP/cami.jks"
+          { echo "FIRMA_ARCHIVO=$RUNNER_TEMP/cami.jks"; echo "FIRMA_STORE_PASS=$S_STORE"; echo "FIRMA_KEY_PASS=$S_KEY"; } >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: |
+          chmod +x ./gradlew
+          VCODE=$(( $(date +%s) / 60 ))
+          echo "VCODE=$VCODE" >> "$GITHUB_ENV"
+          ./gradlew --no-daemon assembleRelease -PvCode=$VCODE
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+
+      - name: Verificar la firma
+        run: |
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$apk" | tee firma.txt
+          HUELLA=$(grep -i "SHA-256 digest" firma.txt | head -1 | awk '{print $NF}')
+          echo "Huella de la APK (SHA-256): $HUELLA"
+          # Si el repo fija la huella esperada en la variable HUELLA_ESPERADA (Settings → Variables), tiene que coincidir.
+          if [ -n "${{ vars.HUELLA_ESPERADA }}" ] && [ "$HUELLA" != "${{ vars.HUELLA_ESPERADA }}" ]; then
+            echo "::error::La APK no está firmada con la llave de Camila: no se instalaría encima de la anterior. No se publica."
+            exit 1
+          fi
+
+      - name: Publicar en el release «ultimo»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ultimo >/dev/null 2>&1 || gh release create ultimo --title "APK de $nombre" --notes "La última APK de $nombre. Se instala tocándola desde el teléfono." --prerelease
+          echo "{\"versionCode\":$VCODE}" > version.json
+          gh release upload ultimo "$apk" version.json --clobber

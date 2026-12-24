@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Lo propio de cada app vive en app.properties (raíz del repo): nombre, paquete, sitio y alias de la llave.
+def cfg = new Properties()
+rootProject.file('app.properties').withInputStream { cfg.load(it) }
+
+android {
+    namespace 'com.maurogasta.casaverde'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId cfg.getProperty('paquete')
+        minSdk 26
+        targetSdk 34
+        versionCode((project.findProperty('vCode') ?: '1') as int)
+        versionName '1.0'
+        resValue 'string', 'app_name', cfg.getProperty('nombre')
+        buildConfigField 'String', 'REPO', '"' + cfg.getProperty('repo') + '"'
+        buildConfigField 'String', 'APK', '"' + cfg.getProperty('apk') + '"'
+        buildConfigField 'String', 'HOST', '"' + cfg.getProperty('host') + '"'
+        buildConfigField 'String', 'INICIO', '"' + cfg.getProperty('inicio') + '"'
+        buildConfigField 'String', 'PAGINA', '"' + cfg.getProperty('pagina', 'index.html') + '"'
+    }
+    buildFeatures { buildConfig true }
+
+    def firmaArchivo = System.getenv('FIRMA_ARCHIVO')
+    if (firmaArchivo) {
+        signingConfigs {
+            propia {
+                storeFile file(firmaArchivo)
+                storePassword System.getenv('FIRMA_STORE_PASS')
+                keyAlias cfg.getProperty('alias')
+                keyPassword System.getenv('FIRMA_KEY_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (firmaArchivo) signingConfig signingConfigs.propia
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
