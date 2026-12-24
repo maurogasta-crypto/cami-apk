@@ -18,7 +18,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
 
-        <!-- El panel de Camila. NO se muestra sobre el bloqueo: tiene datos de clientes. -->
+        <!-- El panel de Kamilly. NO se muestra sobre el bloqueo: tiene datos de clientes. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

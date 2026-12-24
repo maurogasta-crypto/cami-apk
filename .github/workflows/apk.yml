@@ -1,7 +1,7 @@
-name: APK de Camila
+name: APK de Kamilly
 
 # Arma la APK de un sitio del ecosistema (un WebView que abre la página publicada, con avisos locales); lo propio de cada app está en app.properties y la deja en el release «ultimo».
-# La firma SIEMPRE con la llave de Camila, que vive en los secretos del repo (FIRMA_JKS, FIRMA_STORE_PASS, FIRMA_KEY_PASS):
+# La firma SIEMPRE con la llave de Kamilly, que vive en los secretos del repo (FIRMA_JKS, FIRMA_STORE_PASS, FIRMA_KEY_PASS):
 # así cada APK nueva se instala ENCIMA de la anterior. Sin los secretos, no se publica nada.
 on:
   push:
@@ -60,7 +60,7 @@ jobs:
           echo "Huella de la APK (SHA-256): $HUELLA"
           # Si el repo fija la huella esperada en la variable HUELLA_ESPERADA (Settings → Variables), tiene que coincidir.
           if [ -n "${{ vars.HUELLA_ESPERADA }}" ] && [ "$HUELLA" != "${{ vars.HUELLA_ESPERADA }}" ]; then
-            echo "::error::La APK no está firmada con la llave de Camila: no se instalaría encima de la anterior. No se publica."
+            echo "::error::La APK no está firmada con la llave de Kamilly: no se instalaría encima de la anterior. No se publica."
             exit 1
           fi
 
@@ -70,4 +70,7 @@ jobs:
         run: |
           gh release view ultimo >/dev/null 2>&1 || gh release create ultimo --title "APK de $nombre" --notes "La última APK de $nombre. Se instala tocándola desde el teléfono." --prerelease
           echo "{\"versionCode\":$VCODE}" > version.json
-          gh release upload ultimo "$apk" version.json --clobber
+          gh release edit ultimo --title "APK de $nombre" --notes "La última APK de $nombre. Se instala tocándola desde el teléfono."
+          # La primera versión (24-dic-2026) salió como Camila.apk y se actualiza con ese archivo: no se saca.
+          cp "$apk" Camila.apk
+          gh release upload ultimo "$apk" Camila.apk version.json --clobber

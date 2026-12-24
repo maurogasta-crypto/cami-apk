@@ -22,7 +22,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 /**
- * El panel de Camila dentro de un WebView. Abre la página PUBLICADA, así cada cambio llega sin reinstalar la APK.
+ * El panel de Kamilly dentro de un WebView. Abre la página PUBLICADA, así cada cambio llega sin reinstalar la APK.
  * Sólo cambia la parte de Android (permisos, avisos, cámara) cuando hay que instalar una APK nueva. Los textos, en portugués.
  * No se muestra sobre el bloqueo: el panel tiene datos de clientes.
  */
